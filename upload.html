@@ -50,7 +50,7 @@ a{color:#fff}
   <!-- 1. sign in -->
   <section id="signin" hidden>
     <h1>Upload a match</h1>
-    <p class="lead">The MyxG beta is invite-only. Sign in with the email you joined the waitlist with and we'll send you a link.</p>
+    <p class="lead">The MyxG beta is invite-only. Sign in with the email you joined the waitlist with, or the email you want to use if you were sent an invite link, and we'll email you a sign-in link.</p>
     <div class="card">
       <form id="signinForm">
         <label for="email">Email</label>
@@ -164,10 +164,20 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 const show = id => ['signin','notbeta','uploadForm','progress','done'].forEach(s => $(s).hidden = s !== id);
 
+// WhatsApp invite links look like getmyxg.com/upload.html?invite=CODE; the code is kept through the email sign-in
+const inviteFromLink = new URLSearchParams(location.search).get('invite');
+if (inviteFromLink) { try { localStorage.setItem('myxg_invite', inviteFromLink); } catch (e) {} }
+function savedInvite() { try { return inviteFromLink || localStorage.getItem('myxg_invite'); } catch (e) { return inviteFromLink; } }
+
 async function route() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return show('signin');
-  const { data: beta, error } = await sb.rpc('is_beta');
+  let { data: beta, error } = await sb.rpc('is_beta');
+  const code = savedInvite();
+  if (!error && !beta && code) {
+    const r = await sb.rpc('claim_invite', { p_code: code });
+    if (r.data) { beta = true; try { localStorage.removeItem('myxg_invite'); } catch (e) {} }
+  }
   if (error || !beta) { $('nbEmail').textContent = session.user.email; return show('notbeta'); }
   $('who').textContent = session.user.email;
   show('uploadForm');
