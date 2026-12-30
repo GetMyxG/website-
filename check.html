@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyxG check console</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#04103F;--panel:#0A1D63;--panel-2:#0D2470;--red:#E3102B;--red-hi:#FF3049;--ink:#fff;--muted:#B9C3E8;--line:rgba(255,255,255,.14);--field:#071650;--ok:#2BD47D;
+--display:"Anton","Impact",sans-serif;--body:"Barlow",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--navy);color:var(--ink);font-family:var(--body);font-size:15px}
+header{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.logo{font-family:var(--display);font-size:24px}.logo b{background:var(--red);padding:0 5px;margin-left:3px;font-weight:400}
+header .sp{flex:1}
+main{display:grid;grid-template-columns:260px 1fr 330px;gap:12px;padding:12px;height:calc(100vh - 52px)}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;overflow:auto}
+h2{font-family:var(--display);font-weight:400;font-size:18px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.3px}
+.m{padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}.m:hover{background:var(--panel-2)}.m.on{border-color:var(--red)}
+.m small{color:var(--muted);display:block}
+video{width:100%;max-height:62vh;background:#000;border-radius:8px}
+.btns{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px;background:var(--panel-2);color:#fff;cursor:pointer}
+button:hover{background:#163086}button.red{background:var(--red)}button.red:hover{background:var(--red-hi)}
+button kbd{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.tline{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--muted);flex-wrap:wrap}
+.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.tot div{background:var(--field);border-radius:8px;padding:8px}.tot b{font-family:var(--display);font-size:26px;font-weight:400;display:block}
+.tot span{color:var(--muted);font-size:13px}
+.act{display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.act .t{font-weight:700;width:52px;cursor:pointer;text-decoration:underline}.act .x{margin-left:auto;padding:2px 8px;background:transparent;color:var(--muted)}
+.info{color:var(--muted);margin:4px 0 8px}
+#pitchWrap{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+#pitchBox{background:var(--panel);border-radius:14px;padding:16px;width:420px}
+#pitch{width:100%;cursor:crosshair;background:#0c5a2a;border-radius:6px;display:block}
+.msg{padding:10px;border-radius:8px;background:var(--panel-2);margin:8px 0}
+input{padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:#fff;font:inherit;width:100%}
+</style>
+</head>
+<body>
+<header><span class="logo">My<b>xG</b></span><span>Check console</span><span class="sp"></span><span id="who" class="info"></span><button id="out" hidden>Sign out</button></header>
+
+<section id="signin" hidden style="max-width:380px;margin:60px auto">
+  <h2>Staff sign in</h2>
+  <form id="sf"><input id="email" type="email" placeholder="hello@getmyxg.com" required><div style="height:8px"></div><button class="red" style="width:100%">Send sign-in link</button></form>
+  <div id="smsg" class="msg" hidden></div>
+</section>
+<section id="denied" hidden style="max-width:420px;margin:60px auto"><h2>Not a MyxG staff account</h2><p class="info">This page is for MyxG checking only.</p></section>
+
+<main id="app" hidden>
+  <div class="pane">
+    <h2>Matches</h2>
+    <div id="list"></div>
+  </div>
+  <div class="pane">
+    <div id="empty" class="info">Pick a match on the left.</div>
+    <div id="work" hidden>
+      <h2 id="mt"></h2>
+      <div id="mi" class="info"></div>
+      <div class="tline" id="files"></div>
+      <video id="v" controls preload="metadata" playsinline></video>
+      <div class="tline"><span id="clock">0:00.0</span><span>· Space play/pause · ←/→ 2 s · Shift+←/→ 10 s · , / . 0.1 s · [ / ] speed</span><span id="rate">1×</span></div>
+      <div class="btns">
+        <button class="red" data-a="goal">Goal<kbd>G</kbd></button>
+        <button data-a="on_target">Shot on target<kbd>S</kbd></button>
+        <button data-a="off_target">Shot off target<kbd>O</kbd></button>
+        <button data-a="assist">Assist<kbd>A</kbd></button>
+        <button data-a="complete">Pass ✓<kbd>P</kbd></button>
+        <button data-a="missed">Pass ✗<kbd>X</kbd></button>
+      </div>
+      <div id="eng" style="margin-top:14px" hidden><h2>Engine moments to look at</h2><div id="engList" class="tline"></div></div>
+    </div>
+  </div>
+  <div class="pane">
+    <h2>Card so far</h2>
+    <div class="tot">
+      <div><b id="tG">0</b><span>Goals</span></div>
+      <div><b id="tS">0</b><span>Shots</span></div>
+      <div><b id="tO">0</b><span>On target</span></div>
+      <div><b id="tA">0</b><span>Assists</span></div>
+      <div><b id="tP">0</b><span>Passes</span></div>
+      <div><b id="tX">0.00</b><span>xG</span></div>
+    </div>
+    <button class="red" id="publish" style="width:100%">Checked: save the card</button>
+    <div id="pmsg" class="msg" hidden></div>
+    <h2 style="margin-top:14px">Logged moments</h2>
+    <div id="acts"></div>
+  </div>
+</main>
+
+<div id="pitchWrap" hidden><div id="pitchBox">
+  <h2>Where was the shot taken?</h2>
+  <p class="info">Tap the spot. The goal they're shooting at is at the top.</p>
+  <canvas id="pitch" width="400" height="300"></canvas>
+  <div class="tline"><button id="pSkip">Can't see: use 8 m</button><button id="pCancel">Cancel</button></div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb = supabase.createClient('https://ppqbmshhtebzfrjauznm.supabase.co', 'sb_publishable_fpzCRvP2FI1bh-I_EZK1BA_OrlNTL1S');
+const $ = id => document.getElementById(id);
+// xG v1: logistic on log(distance in metres), fitted on MyxG's checked shots (pipeline/shots/xg_v1_params.json).
+// Refit as checked shots build up; every logged shot is stored with its spot and outcome for that.
+const XG = { model: 'xg_v1_logdist', b0: -0.06968729561566768, b1: -0.5060051663329722 };
+const xgOf = d => 1 / (1 + Math.exp(-(XG.b0 + XG.b1 * Math.log(Math.max(d, 1)))));
+// FA-style pitch sizes in metres (length, width) used to turn a tap into a distance
+const PITCH = { '5': [37, 27], '7': [55, 37], '9': [73, 46], '11': [100, 64] };
+const NAMES = { goal: 'Goal', on_target: 'Shot on target', off_target: 'Shot off target', assist: 'Assist', complete: 'Pass ✓', missed: 'Pass ✗' };
+let M = null, P = null, acts = [], files = [], fileIdx = 0;
+const v = $('v');
+const fmt = t => `${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function route() {
+  const { data: { session } } = await sb.auth.getSession();
+  ['signin','denied','app'].forEach(s => $(s).hidden = true); $('out').hidden = !session;
+  if (!session) return $('signin').hidden = false;
+  $('who').textContent = session.user.email;
+  const { data: staff } = await sb.rpc('is_staff');
+  if (!staff) return $('denied').hidden = false;
+  $('app').hidden = false; loadList();
+}
+sb.auth.onAuthStateChange(() => route());
+$('sf').addEventListener('submit', async e => { e.preventDefault();
+  const { error } = await sb.auth.signInWithOtp({ email: $('email').value.trim().toLowerCase(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
+  $('smsg').hidden = false; $('smsg').textContent = error ? error.message : 'Check your email for the link.'; });
+$('out').addEventListener('click', async () => { await sb.auth.signOut(); route(); });
+
+async function loadList() {
+  const { data, error } = await sb.from('matches').select('id,title,played_on,status,our_score,their_score,format,video_paths,created_at').order('created_at', { ascending: false });
+  $('list').innerHTML = error ? esc(error.message) : '';
+  for (const m of data || []) {
+    const d = document.createElement('div'); d.className = 'm' + (M && M.id === m.id ? ' on' : '');
+    d.innerHTML = `${esc(m.title)} <b>${m.our_score ?? '?'}–${m.their_score ?? '?'}</b><small>${esc(m.played_on || '')} · ${esc(m.status)} · ${m.video_paths.length} video${m.video_paths.length === 1 ? '' : 's'}</small>`;
+    d.onclick = () => openMatch(m.id); $('list').append(d);
+  }
+}
+
+async function openMatch(id) {
+  const { data: m } = await sb.from('matches').select('*').eq('id', id).single();
+  const { data: ps } = await sb.from('match_players').select('*').eq('match_id', id).limit(1);
+  M = m; P = (ps || [])[0] || null;
+  $('empty').hidden = true; $('work').hidden = false;
+  $('mt').textContent = `${m.title} ${m.our_score ?? '?'}–${m.their_score ?? '?'}`;
+  $('mi').textContent = P ? `Player: ${P.display_name} #${P.shirt_number ?? '?'} · ${P.kit_colour || 'kit not given'} · ${P.is_goalkeeper ? 'goalkeeper' : 'outfield'} · ${m.format ? m.format + '-a-side' : ''}` : 'No player details';
+  files = [];
+  for (const p of m.video_paths) {
+    const { data } = await sb.storage.from('uploads').createSignedUrl(p, 4 * 3600);
+    files.push({ path: p, url: data && data.signedUrl });
+  }
+  $('files').innerHTML = '';
+  files.forEach((f, i) => { const b = document.createElement('button'); b.textContent = `Video ${i + 1}`; b.onclick = () => loadFile(i); $('files').append(b); });
+  if (files.length) loadFile(0); else v.removeAttribute('src');
+  const { data: ev } = await sb.from('events').select('id,t_start,type').eq('match_id', id).order('t_start');
+  $('eng').hidden = !(ev && ev.length); $('engList').innerHTML = '';
+  for (const e of ev || []) { const b = document.createElement('button'); b.textContent = `${fmt(+e.t_start)} ${e.type}`; b.onclick = () => { v.currentTime = Math.max(0, e.t_start - 3); v.play(); }; $('engList').append(b); }
+  await loadActs(); loadList();
+}
+function loadFile(i) { fileIdx = i; v.src = files[i].url; [...$('files').children].forEach((b, j) => b.classList.toggle('red', j === i)); }
+
+async function loadActs() {
+  const { data } = await sb.from('checked_actions').select('*').eq('match_id', M.id).order('video_index').order('t');
+  acts = data || []; renderActs();
+}
+function totals() {
+  const shots = acts.filter(a => a.type === 'shot');
+  return { goals: shots.filter(a => a.outcome === 'goal').length, shots: shots.length,
+    shots_on_target: shots.filter(a => a.outcome !== 'off_target').length,
+    assists: acts.filter(a => a.type === 'assist').length,
+    passes: acts.filter(a => a.type === 'pass' && a.outcome === 'complete').length,
+    passes_attempted: acts.filter(a => a.type === 'pass').length,
+    xg: Math.round(shots.reduce((s, a) => s + (+a.xg || 0), 0) * 100) / 100 };
+}
+function renderActs() {
+  const t = totals();
+  $('tG').textContent = t.goals; $('tS').textContent = t.shots; $('tO').textContent = t.shots_on_target; $('tA').textContent = t.assists;
+  $('tP').textContent = `${t.passes}/${t.passes_attempted}`; $('tX').textContent = t.xg.toFixed(2);
+  $('acts').innerHTML = '';
+  for (const a of acts) {
+    const r = document.createElement('div'); r.className = 'act';
+    r.innerHTML = `<span class="t">${fmt(+a.t)}</span><span>${files.length > 1 ? 'V' + (a.video_index + 1) + ' · ' : ''}${esc(NAMES[a.outcome] || a.outcome)}${a.xg != null ? ' · xG ' + (+a.xg).toFixed(2) : ''}</span><button class="x" title="Delete">✕</button>`;
+    r.querySelector('.t').onclick = () => { if (a.video_index !== fileIdx) loadFile(a.video_index); setTimeout(() => { v.currentTime = Math.max(0, a.t - 3); }, 200); };
+    r.querySelector('.x').onclick = async () => { await sb.from('checked_actions').delete().eq('id', a.id); loadActs(); };
+    $('acts').append(r);
+  }
+}
+
+async function log(outcome, spot) {
+  if (!M) return;
+  const type = ['goal','on_target','off_target'].includes(outcome) ? 'shot' : outcome === 'assist' ? 'assist' : 'pass';
+  const row = { match_id: M.id, match_player_id: P && P.id, t: Math.round(v.currentTime * 10) / 10, video_index: fileIdx, type,
+    outcome: outcome === 'assist' ? 'assist' : outcome };
+  if (type === 'shot') {
+    if (spot === undefined) { v.pause(); return askSpot(outcome); }
+    Object.assign(row, spot, { xg: Math.round(xgOf(spot.distance_m) * 1000) / 1000, xg_model: XG.model });
+  }
+  const { error } = await sb.from('checked_actions').insert(row);
+  if (error) alert(error.message); else loadActs();
+}
+
+// shot spot: top of the canvas is the goal being attacked; the canvas shows the attacking half
+let pending = null;
+function askSpot(outcome) { pending = outcome; $('pitchWrap').hidden = false; drawPitch(); }
+function dims() { return PITCH[M.format] || PITCH['7']; }
+function drawPitch() {
+  const c = $('pitch'), g = c.getContext('2d'), [L, W] = dims(), half = L / 2;
+  c.height = Math.round(c.width * half / W);
+  g.fillStyle = '#0c5a2a'; g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; g.strokeRect(1, 1, c.width - 2, c.height - 2);
+  const s = c.width / W, gw = (M.format === '11' ? 7.32 : M.format === '9' ? 4.88 : 3.66) * s;
+  g.fillStyle = '#fff'; g.fillRect(c.width / 2 - gw / 2, 0, gw, 5);
+  g.beginPath(); g.arc(c.width / 2, c.height, 6 * s, Math.PI, 2 * Math.PI); g.stroke();
+}
+$('pitch').addEventListener('click', e => {
+  const c = $('pitch'), r = c.getBoundingClientRect(), [L, W] = dims();
+  const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;   // fy: 0 = goal line
+  const dx = (fx - 0.5) * W, dy = fy * L / 2;
+  const spot = { pitch_y: +fx.toFixed(3), pitch_x: +(1 - fy / 2).toFixed(3), distance_m: Math.round(Math.hypot(dx, dy) * 10) / 10 };
+  $('pitchWrap').hidden = true; log(pending, spot);
+});
+$('pSkip').onclick = () => { $('pitchWrap').hidden = true; log(pending, { distance_m: 8 }); };
+$('pCancel').onclick = () => { $('pitchWrap').hidden = true; };
+
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => log(b.dataset.a));
+v.addEventListener('timeupdate', () => $('clock').textContent = fmt(v.currentTime));
+document.addEventListener('keydown', e => {
+  if (!M || e.target.tagName === 'INPUT' || !$('pitchWrap').hidden) return;
+  const k = e.key, step = e.shiftKey ? 10 : 2;
+  if (k === ' ') { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+  else if (k === 'ArrowLeft') v.currentTime -= step; else if (k === 'ArrowRight') v.currentTime += step;
+  else if (k === ',') { v.pause(); v.currentTime -= 0.1; } else if (k === '.') { v.pause(); v.currentTime += 0.1; }
+  else if (k === '[' || k === ']') { v.playbackRate = Math.min(4, Math.max(0.25, v.playbackRate * (k === ']' ? 2 : 0.5))); $('rate').textContent = v.playbackRate + '×'; }
+  else { const map = { g: 'goal', s: 'on_target', o: 'off_target', a: 'assist', p: 'complete', x: 'missed' }; if (map[k.toLowerCase()]) log(map[k.toLowerCase()]); }
+});
+
+$('publish').onclick = async () => {
+  if (!M || !P) return;
+  const stats = Object.assign(totals(), { xg_model: XG.model, checked_by: 'MyxG' });
+  const { data: ex } = await sb.from('reports').select('id').eq('match_id', M.id).eq('match_player_id', P.id).maybeSingle();
+  const row = { match_id: M.id, match_player_id: P.id, stats };
+  const r = ex ? await sb.from('reports').update(row).eq('id', ex.id) : await sb.from('reports').insert(row);
+  if (!r.error) await sb.from('matches').update({ status: 'reviewed', checked_at: new Date().toISOString() }).eq('id', M.id);
+  $('pmsg').hidden = false; $('pmsg').textContent = r.error ? r.error.message : 'Saved. The card can now be made from these numbers.';
+  loadList();
+};
+route();
+</script>
+</body>
+</html>

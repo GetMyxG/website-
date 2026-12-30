@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Upload a match · MyxG beta</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#04103F;--panel:#0A1D63;--panel-2:#0D2470;--blue:#0A2A9E;--red:#E3102B;--red-hi:#FF3049;--ink:#FFFFFF;--muted:#B9C3E8;--line:rgba(255,255,255,.14);--field:#071650;--ok:#2BD47D;
+--display:"Anton","Impact","Arial Narrow",sans-serif;--body:"Barlow","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--navy);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;
+background-image:radial-gradient(1200px 600px at 75% -10%,rgba(10,42,158,.9),transparent 60%),radial-gradient(700px 500px at 110% 40%,rgba(227,16,43,.22),transparent 60%);background-repeat:no-repeat;min-height:100vh}
+.wrap{max-width:640px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left,0px)) 64px}
+.logo{font-family:var(--display);font-size:34px;letter-spacing:.5px;text-decoration:none;color:var(--ink)}.logo b{background:var(--red);padding:0 6px;margin-left:4px;font-weight:400}
+h1{font-family:var(--display);font-weight:400;font-size:44px;line-height:1.05;margin:24px 0 8px;text-transform:uppercase}
+h2{font-family:var(--display);font-weight:400;font-size:24px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.3px}
+p.lead{color:var(--muted);margin:0 0 24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.hint{color:var(--muted);font-size:14px;font-weight:400}
+input[type=text],input[type=email],input[type=date],input[type=number],select{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices label{margin:0;font-weight:600;border:1px solid var(--line);background:var(--field);padding:10px 14px;border-radius:999px;cursor:pointer}
+.choices input{position:absolute;opacity:0;pointer-events:none}
+.choices label:has(input:checked){background:var(--red);border-color:var(--red)}
+.choices label:has(input:focus-visible){outline:2px solid #fff}
+.tick{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:12px 0}
+.tick input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--red)}
+.score{display:flex;align-items:center;gap:12px}.score input{width:80px;text-align:center;font-size:24px;font-family:var(--display)}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px 20px;background:var(--red);color:#fff;cursor:pointer;width:100%;font-size:18px}
+button:hover{background:var(--red-hi)}button:disabled{opacity:.5;cursor:not-allowed}
+button.ghost{background:transparent;border:1px solid var(--line);width:auto;font-size:15px;padding:8px 14px}
+.msg{padding:12px 14px;border-radius:10px;background:var(--panel-2);margin:12px 0}.msg.err{background:#5a0d1c}
+.keep{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:15px}.keep ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
+.bar{height:10px;background:var(--field);border-radius:99px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.files li{margin:6px 0}
+a{color:#fff}
+@media(max-width:520px){.row,.keep{grid-template-columns:1fr}h1{font-size:36px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="logo" href="/">My<b>xG</b></a>
+
+  <!-- 1. sign in -->
+  <section id="signin" hidden>
+    <h1>Upload a match</h1>
+    <p class="lead">The MyxG beta is invite-only. Sign in with the email you joined the waitlist with and we'll send you a link.</p>
+    <div class="card">
+      <form id="signinForm">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required>
+        <div style="height:14px"></div>
+        <button type="submit">Send me a sign-in link</button>
+      </form>
+      <div id="signinMsg" class="msg" hidden></div>
+    </div>
+  </section>
+
+  <!-- not invited -->
+  <section id="notbeta" hidden>
+    <h1>You're on the list</h1>
+    <p class="lead">The beta is invite-only for now, and <span id="nbEmail"></span> isn't invited yet. We'll email you when your place is ready.</p>
+    <button class="ghost" id="signout1">Sign out</button>
+  </section>
+
+  <!-- 2. the form -->
+  <form id="uploadForm" hidden novalidate>
+    <h1>Upload a match</h1>
+    <p class="lead">Your video stays private. MyxG checks every moment, then sends your player card.</p>
+
+    <div class="card">
+      <h2>Who's uploading?</h2>
+      <div class="choices" role="radiogroup">
+        <label><input type="radio" name="role" value="parent" required> Parent or guardian</label>
+        <label><input type="radio" name="role" value="player_18_plus"> Player aged 18 or over</label>
+      </div>
+      <label class="tick"><input type="checkbox" id="is18" required> <span>I'm 18 or over. Players under 18 can't upload themselves: a parent or guardian uploads for them.</span></label>
+    </div>
+
+    <div class="card">
+      <h2>The match</h2>
+      <div class="row">
+        <div><label for="team">Your team</label><input id="team" type="text" maxlength="60" required></div>
+        <div><label for="opp">Opponent</label><input id="opp" type="text" maxlength="60" required></div>
+      </div>
+      <label for="date">Date played</label><input id="date" type="date" required>
+      <label>Format</label>
+      <div class="choices">
+        <label><input type="radio" name="format" value="5" required> 5-a-side</label>
+        <label><input type="radio" name="format" value="7"> 7-a-side</label>
+        <label><input type="radio" name="format" value="9"> 9-a-side</label>
+        <label><input type="radio" name="format" value="11"> 11-a-side</label>
+      </div>
+      <label>Final score</label>
+      <div class="score">
+        <div><span class="hint">Your team</span><br><input id="ours" type="number" min="0" max="99" inputmode="numeric" required></div>
+        <span style="font-family:var(--display);font-size:28px;margin-top:18px">–</span>
+        <div><span class="hint">Opponent</span><br><input id="theirs" type="number" min="0" max="99" inputmode="numeric" required></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Your player</h2>
+      <div class="row">
+        <div><label for="pname">First name <span class="hint">(first name only)</span></label><input id="pname" type="text" maxlength="40" autocomplete="off" required></div>
+        <div><label for="num">Shirt number</label><input id="num" type="number" min="0" max="99" inputmode="numeric" required></div>
+      </div>
+      <label for="kit">Kit they wore <span class="hint">(colours, e.g. "blue top, orange bib, blue shorts")</span></label>
+      <input id="kit" type="text" maxlength="80" required>
+      <label>Position</label>
+      <div class="choices">
+        <label><input type="radio" name="pos" value="outfield" required> Outfield</label>
+        <label><input type="radio" name="pos" value="goalkeeper"> Goalkeeper</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>The video</h2>
+      <p class="hint" style="margin:0 0 8px">Any phone or camera video works. Add every part if the match is in more than one file.</p>
+      <input id="files" type="file" accept="video/*" multiple required>
+      <ul id="fileList" class="files hint"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Your privacy</h2>
+      <div class="keep">
+        <div><b>What we keep</b><ul><li>Your account details</li><li>The stats, report and card</li></ul></div>
+        <div><b>What we don't</b><ul><li>The video: deleted after 30 days</li><li>No clips or frames kept</li><li>Never used to train AI</li><li>No facial recognition</li></ul></div>
+      </div>
+      <label class="tick"><input type="checkbox" id="terms" required> <span>I agree to the <a href="/terms.html" target="_blank">Terms and Conditions</a> and have read the <a href="/privacy.html" target="_blank">Privacy Policy</a>. I have the right to upload this video.</span></label>
+    </div>
+
+    <div id="formMsg" class="msg err" hidden></div>
+    <button type="submit" id="go">Upload match</button>
+    <p class="hint" style="text-align:center">Signed in as <span id="who"></span> · <a href="#" id="signout2">sign out</a></p>
+  </form>
+
+  <!-- 3. uploading / done -->
+  <section id="progress" hidden>
+    <h1>Uploading</h1>
+    <p class="lead">Keep this page open until it says done.</p>
+    <div class="card" id="progList"></div>
+  </section>
+  <section id="done" hidden>
+    <h1>Got it</h1>
+    <p class="lead">Your match is uploaded. MyxG will check every moment and email you when your player card is ready.</p>
+    <button class="ghost" id="another">Upload another match</button>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
+<script>
+const SUPABASE_URL = 'https://ppqbmshhtebzfrjauznm.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_fpzCRvP2FI1bh-I_EZK1BA_OrlNTL1S'; // publishable: safe in the browser, RLS protects the data
+const TERMS_VERSION = 'Terms v1.2; Privacy v1.2';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const show = id => ['signin','notbeta','uploadForm','progress','done'].forEach(s => $(s).hidden = s !== id);
+
+async function route() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return show('signin');
+  const { data: beta, error } = await sb.rpc('is_beta');
+  if (error || !beta) { $('nbEmail').textContent = session.user.email; return show('notbeta'); }
+  $('who').textContent = session.user.email;
+  show('uploadForm');
+}
+sb.auth.onAuthStateChange(() => route());
+
+$('signinForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('signinMsg'); m.hidden = false; m.className = 'msg'; m.textContent = 'Sending…';
+  const { error } = await sb.auth.signInWithOtp({ email: $('email').value.trim().toLowerCase(),
+    options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
+  if (error) { m.className = 'msg err'; m.textContent = 'That didn\'t work: ' + error.message; }
+  else m.textContent = 'Check your email for the sign-in link. You can close this tab.';
+});
+for (const id of ['signout1','signout2']) $(id).addEventListener('click', async e => { e.preventDefault(); await sb.auth.signOut(); show('signin'); });
+$('another').addEventListener('click', () => { $('uploadForm').reset(); $('fileList').innerHTML=''; show('uploadForm'); });
+
+$('files').addEventListener('change', () => {
+  $('fileList').innerHTML = '';
+  for (const f of $('files').files) { const li = document.createElement('li'); li.textContent = `${f.name} · ${(f.size/1048576).toFixed(0)} MB`; $('fileList').append(li); }
+});
+
+const val = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value;
+function check() {
+  const miss = [];
+  if (!val('role')) miss.push('who is uploading');
+  if (!$('is18').checked) miss.push('the 18 or over tick');
+  if (!$('team').value.trim() || !$('opp').value.trim()) miss.push('both team names');
+  if (!$('date').value) miss.push('the date');
+  if (!val('format')) miss.push('the format');
+  if ($('ours').value === '' || $('theirs').value === '') miss.push('the final score');
+  if (!$('pname').value.trim()) miss.push('your player\'s first name');
+  if ($('num').value === '') miss.push('their shirt number');
+  if (!$('kit').value.trim()) miss.push('their kit');
+  if (!val('pos')) miss.push('outfield or goalkeeper');
+  if (!$('files').files.length) miss.push('the video');
+  if (!$('terms').checked) miss.push('the Terms tick');
+  return miss;
+}
+
+$('uploadForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('formMsg'); const miss = check();
+  if (miss.length) { m.hidden = false; m.textContent = 'Please add ' + miss.join(', ') + '.'; return; }
+  m.hidden = true; $('go').disabled = true;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    const uid = session.user.id;
+    const team = $('team').value.trim(), opp = $('opp').value.trim();
+    const { data: match, error: e1 } = await sb.from('matches').insert({
+      title: `${team} v ${opp}`, team_name: team, opponent: opp, played_on: $('date').value,
+      format: val('format'), our_score: +$('ours').value, their_score: +$('theirs').value,
+      uploader_role: val('role'), confirmed_18_plus: true, terms_version: TERMS_VERSION,
+      terms_accepted_at: new Date().toISOString(), source: 'customer', status: 'uploaded', owner: uid
+    }).select('id').single();
+    if (e1) throw e1;
+    const { error: e2 } = await sb.from('match_players').insert({ match_id: match.id,
+      display_name: $('pname').value.trim(), shirt_number: +$('num').value,
+      kit_colour: $('kit').value.trim(), is_goalkeeper: val('pos') === 'goalkeeper' });
+    if (e2) throw e2;
+
+    show('progress'); $('progList').innerHTML = '';
+    const paths = [];
+    const files = [...$('files').files];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const safe = f.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(-80);
+      const path = `${uid}/${match.id}/${String(i+1).padStart(2,'0')}_${safe}`;
+      const row = document.createElement('div');
+      row.innerHTML = `<div></div><div class="bar"><i></i></div>`;
+      row.firstChild.textContent = f.name; $('progList').append(row);
+      await upload(f, path, session.access_token, pct => row.querySelector('i').style.width = pct + '%');
+      paths.push(path);
+      const { error: e3 } = await sb.from('matches').update({ video_paths: paths }).eq('id', match.id);
+      if (e3) throw e3;
+    }
+    show('done');
+  } catch (err) {
+    show('uploadForm'); m.hidden = false;
+    m.textContent = 'Something went wrong: ' + (err.message || err) + '. Please try again, or email hello@getmyxg.com.';
+  } finally { $('go').disabled = false; }
+});
+
+// resumable upload (works for big phone videos and survives a dropped connection)
+function upload(file, path, token, onPct) {
+  return new Promise((resolve, reject) => {
+    const up = new tus.Upload(file, {
+      endpoint: `${SUPABASE_URL}/storage/v1/upload/resumable`,
+      retryDelays: [0, 3000, 5000, 10000, 20000],
+      headers: { authorization: `Bearer ${token}`, 'x-upsert': 'false' },
+      uploadDataDuringCreation: true, removeFingerprintOnSuccess: true,
+      metadata: { bucketName: 'uploads', objectName: path, contentType: file.type || 'video/mp4', cacheControl: '3600' },
+      chunkSize: 6 * 1024 * 1024,
+      onError: reject,
+      onProgress: (sent, total) => onPct(Math.round(sent / total * 100)),
+      onSuccess: () => { onPct(100); resolve(); }
+    });
+    up.findPreviousUploads().then(prev => { if (prev.length) up.resumeFromPreviousUpload(prev[0]); up.start(); });
+  });
+}
+route();
+</script>
+</body>
+</html>
