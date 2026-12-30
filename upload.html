@@ -244,6 +244,8 @@ $('uploadForm').addEventListener('submit', async e => {
       const { error: e3 } = await sb.from('matches').update({ video_paths: paths }).eq('id', match.id);
       if (e3) throw e3;
     }
+    const { error: e4 } = await sb.from('matches').update({ upload_complete_at: new Date().toISOString() }).eq('id', match.id);
+    if (e4) throw e4;
     show('done');
   } catch (err) {
     show('uploadForm'); m.hidden = false;

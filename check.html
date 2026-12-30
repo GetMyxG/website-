@@ -119,7 +119,8 @@ async function route() {
   $('who').textContent = session.user.email;
   const { data: staff } = await sb.rpc('is_staff');
   if (!staff) return $('denied').hidden = false;
-  $('app').hidden = false; loadList();
+  $('app').hidden = false; await loadList();
+  const want = location.hash.slice(1); if (/^[0-9a-f-]{36}$/.test(want) && (!M || M.id !== want)) openMatch(want);
 }
 sb.auth.onAuthStateChange(() => route());
 $('sf').addEventListener('submit', async e => { e.preventDefault();
@@ -132,12 +133,13 @@ async function loadList() {
   $('list').innerHTML = error ? esc(error.message) : '';
   for (const m of data || []) {
     const d = document.createElement('div'); d.className = 'm' + (M && M.id === m.id ? ' on' : '');
-    d.innerHTML = `${esc(m.title)} <b>${m.our_score ?? '?'}–${m.their_score ?? '?'}</b><small>${esc(m.played_on || '')} · ${esc(m.status)} · ${m.video_paths.length} video${m.video_paths.length === 1 ? '' : 's'}</small>`;
+    d.innerHTML = `${m.status === 'needs_review' ? '<b style="color:var(--red-hi)">● </b>' : ''}${esc(m.title)} <b>${m.our_score ?? '?'}–${m.their_score ?? '?'}</b><small>${esc(m.played_on || '')} · ${esc(m.status)} · ${m.video_paths.length} video${m.video_paths.length === 1 ? '' : 's'}</small>`;
     d.onclick = () => openMatch(m.id); $('list').append(d);
   }
 }
 
 async function openMatch(id) {
+  history.replaceState(null, '', '#' + id);
   const { data: m } = await sb.from('matches').select('*').eq('id', id).single();
   const { data: ps } = await sb.from('match_players').select('*').eq('match_id', id).limit(1);
   M = m; P = (ps || [])[0] || null;
